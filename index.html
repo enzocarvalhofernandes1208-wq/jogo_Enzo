@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Aventura do Viajante</title>
+<style>
+    * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+    }
+    
+    body {
+        background: #1a1a2e;
+        color: #fff;
+        font-family: 'Courier New', monospace;
+        min-height: 100vh;
+        padding: 20px;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+    }
+    
+    .game-container {
+        width: 100%;
+        max-width: 800px;
+        background: #0f0f1a;
+        border-radius: 10px;
+        padding: 30px;
+        border: 2px solid #444;
+    }
+    
+    .header {
+        text-align: center;
+        margin-bottom: 20px;
+        padding-bottom: 15px;
+        border-bottom: 2px solid #444;
+    }
+    
+    .title {
+        color: #fff;
+        font-size: 2em;
+        margin-bottom: 10px;
+    }
+    
+    .stats-bar {
+        display: flex;
+        justify-content: space-around;
+        background: #222233;
+        padding: 15px;
+        border-radius: 8px;
+        margin-bottom: 20px;
+        border: 1px solid #444;
+        flex-wrap: wrap;
+        gap: 15px;
+    }
+    
+    .stat {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+    
+    .stat-icon {
+        font-size: 1.5em;
+    }
+    
+    .stat-value {
+        font-size: 1.3em;
+        font-weight: bold;
+        color: #fff;
+        min-width: 60px;
+    }
+    
+    .game-text {
+        background: #111122;
+        border-radius: 8px;
+        padding: 25px;
+        min-height: 300px;
+        max-height: 400px;
+        overflow-y: auto;
+        margin-bottom: 20px;
+        border: 2px solid #333;
+        font-family: 'Courier New', monospace;
+        line-height: 1.6;
+        font-size: 1.1em;
+        white-space: pre-wrap;
+    }
+    
+    .choices {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 12px;
+    }
+    
+    .choice-btn {
+        background: #222244;
+        color: white;
+        border: 2px solid #444;
+        padding: 15px;
+        border-radius: 6px;
+        font-family: 'Courier New', monospace;
+        font-size: 1em;
+        cursor: pointer;
+        transition: all 0.2s;
+        text-align: center;
+    }
+    
+    .choice-btn:hover:not(:disabled) {
+        background: #333355;
+        border-color: #666;
+        transform: translateY(-2px);
+    }
+    
+    .choice-btn:active:not(:disabled) {
+        transform: translateY(0);
+    }
+    
+    .choice-btn:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+    }
+    
+    .death {
+        color: #ff4444;
+        font-weight: bold;
+    }
+    
+    .victory {
+        color: #44ff44;
+        font-weight: bold;
+    }
+    
+    .enemy {
+        color: #ffaa44;
+        font-weight: bold;
+    }
+    
+    .item {
+        color: #44aaff;
+        font-weight: bold;
+    }
+    
+    .npc {
+        color: #ffff44;
+        font-weight: bold;
+    }
+    
+    .bonus {
+        color: #ffaa44;
+        font-weight: bold;
+        font-size: 1.1em;
+    }
+    
+    .scrollbar {
+        scrollbar-width: thin;
+        scrollbar-color: #444 #222;
+    }
+    
+    .scrollbar::-webkit-scrollbar {
+        width: 10px;
+    }
+    
+    .scrollbar::-webkit-scrollbar-track {
+        background: #222;
+        border-radius: 5px;
+    }
+    
+    .scrollbar::-webkit-scrollbar-thumb {
+        background: #444;
+        border-radius: 5px;
+    }
+    
+    @media (max-width: 600px) {
+        .choices {
+            grid-template-columns: 1fr;
+        }
+        
+        .stats-bar {
+            flex-direction: column;
+            align-items: center;
+            gap: 15px;
+        }
+        
+        .game-container {
+            padding: 20px;
+        }
+        
+        .game-text {
+            padding: 20px;
+            font-size: 1em;
+        }
+    }
+</style>
+</head>
+<body>
+    <div class="game-container">
+        <div class="header">
+            <h1 class="title">AVENTURA DO VIAJANTE</h1>
+        </div>
+        
+        <div class="stats-bar">
+            <div class="stat">
+                <span class="stat-icon">💰</span>
+                <span class="stat-value" id="bellis">10</span>
+            </div>
+            <div class="stat">
+                <span class="stat-icon">❤️</span>
+                <span class="stat-value" id="vida">10</span>
+            </div>
+            <div class="stat">
+                <span class="stat-icon">⚡</span>
+                <span class="stat-value" id="energia">10/10</span>
+            </div>
+            <div class="stat">
+                <span class="stat-icon">🦴</span>
+                <span class="stat-value" id="arma">Não</span>
+            </div>
+        </div>
+        
+        <div class="game-text scrollbar" id="game-text">
+            <!-- Texto do jogo aparecerá aqui -->
+        </div>
+        
+        <div class="choices" id="choices">
+            <!-- Botões aparecerão aqui -->
+        </div>
+    </div>
+
+<script>
+// Variáveis do jogo (IDÊNTICAS ao Python)
+let bellis = 10;
+let vida = 10;
+let Energia = 10;
+let energia_max = 10;
+let osso_equipado = false;
+let treinamento = "";
+
+// Elementos DOM
+const gameText = document.getElementById('game-text');
+const choicesDiv = document.getElementById('choices');
+const bellisEl = document.getElementById('bellis');
+const vidaEl = document.getElementById('vida');
+const energiaEl = document.getElementById('energia');
+const armaEl = document.getElementById('arma');
+
+// Funções do jogo
+function escrever(texto, classe = "") {
+    if (classe) {
+        gameText.innerHTML += `<span class="${classe}">${texto}</span>\n`;
+    } else {
+        gameText.innerHTML += texto + '\n';
+    }
+    gameText.scrollTop = gameText.scrollHeight;
+}
+
+function limparTexto() {
+    gameText.innerHTML = '';
+}
+
+function limparBotoes() {
+    choicesDiv.innerHTML = '';
+}
+
+function atualizarStats() {
+    bellisEl.textContent = bellis;
+    vidaEl.textContent = vida;
+    energiaEl.textContent = `${Energia}/${energia_max}`;
+    armaEl.textContent = osso_equipado ? 'Sim' : 'Não';
+    
+    if (vida <= 3) {
+        vidaEl.style.color = '#ff4444';
+    } else if (vida <= 6) {
+        vidaEl.style.color = '#ffaa44';
+    } else {
+        vidaEl.style.color = '#44ff44';
+    }
+}
+
+function criarBotao(texto, acao, desabilitado = false) {
+    const botao = document.createElement('button');
+    botao.className = 'choice-btn';
+    botao.textContent = texto;
+    botao.onclick = acao;
+    botao.disabled = desabilitado;
+    choicesDiv.appendChild(botao);
+}
+
+function delay(ms) {
+    return new Promise(resolve => setTimeout(resolve, ms));
+}
+
+// ========== CENAS DO JOGO (FIEL AO PYTHON) ==========
+
+async function inicio() {
+    limparTexto();
+    escrever("Você tem " + bellis + " Bellis");
+    escrever("Você tem " + vida + " vida");
+    escrever("Você tem " + Energia + " energia");
+    escrever("");
+    
+    atualizarStats();
+    limparBotoes();
+    
+    criarBotao("START (YES)", () => startSim());
+    criarBotao("NÃO", barMorte);
+}
+
+async function barMorte() {
+    escrever("\nVocê foi a um bar e acabou se envolvendo numa briga mortal... 💀", "death");
+    escrever("Fim de jogo.");
+    
+    await delay(1000);
+    limparBotoes();
+    criarBotao("RECOMEÇAR", resetarJogo);
+}
+
+async function resetarJogo() {
+    bellis = 10;
+    vida = 10;
+    Energia = 10;
+    energia_max = 10;
+    osso_equipado = false;
+    treinamento = "";
+    inicio();
+}
+
+async function startSim() {
+    escrever("\nOlá viajante, queres dormir na minha cabana? Custa 10 bellis", "npc");
+    
+    await delay(500);
+    limparBotoes();
+    
+    if (bellis >= 10) {
+        criarBotao("SIM (10 Bellis)", dormir);
+    } else {
+        criarBotao("SEM BELLIS SUFICIENTES", null, true);
+    }
+    
+    criarBotao("NÃO", recusarCabana);
+}
+
+async function recusarCabana() {
+    escrever("\nVocê decide não dormir na cabana e vai beber no bar... 🍻");
+    
+    await delay(1500);
+    escrever("Uma briga começa e você é morto na confusão 💀", "death");
+    
+    await delay(1000);
+    escrever("Quer recomeçar?");
+    
+    limparBotoes();
+    criarBotao("SIM", resetarJogo);
+    criarBotao("NÃO", () => {
+        escrever("\nFim de jogo.");
+        limparBotoes();
+    });
+}
+
+async function dormir() {
+    if (bellis >= 10) {
+        bellis -= 10;
+        escrever("\nVocê dormiu na cabana. Bellis restantes: " + bellis);
+        
+        atualizarStats();
+        
+        await delay(1500);
+        
+        // FRASE ADICIONADA AQUI - MAIS CONTEXTO
+        escrever("\nO velho te olha seriamente e diz:", "npc");
+        escrever("\"O meu senhor terás de pagar as taxas extras tipo a de coberta, lençóis e muito mais\"", "npc");
+        escrever("\"Como não tens mais dinheiro, vais ter que ir à mina ao norte para pagar a dívida.\"", "npc");
+        escrever("");
+        
+        escrever("Queres discutir ou conversar?");
+        
+        limparBotoes();
+        criarBotao("DISCUTIR", discutir);
+        criarBotao("CONVERSAR", conversar);
+    }
+}
+
+async function discutir() {
+    escrever("\nVocê discutiu com o velho e ele ficou furioso!");
+    
+    await delay(1000);
+    escrever("Ele pega uma arma e te mata 💀", "death");
+    
+    await delay(1000);
+    escrever("Você morreu. Quer recomeçar?");
+    
+    limparBotoes();
+    criarBotao("SIM", resetarJogo);
+    criarBotao("NÃO", () => {
+        escrever("\nFim de jogo.");
+        limparBotoes();
+    });
+}
+
+async function conversar() {
+    escrever("\nVocê aceita a proposta do velho.");
+    escrever("Você se dirige para a mina ⛏️");
+    
+    await delay(1500);
+    escrever("\nQuer entrar na mina?");
+    
+    limparBotoes();
+    criarBotao("SIM", entrarMina);
+    criarBotao("NÃO", recusarMina);
+}
+
+async function recusarMina() {
+    escrever("\nO velho te matou 💀", "death");
+    
+    await delay(1000);
+    limparBotoes();
+    criarBotao("RECOMEÇAR", resetarJogo);
+}
+
+async function entrarMina() {
+    escrever("\nVocê entra na mina e encontra um esqueleto! ⚔️", "enemy");
+    
+    await delay(1500);
+    
+    // Batalha com esqueleto (fiel ao Python)
+    let esqueleto_vida = 5;
+    
+    while (esqueleto_vida > 0 && vida > 0) {
+        escrever(`\nEsqueleto: ${esqueleto_vida} | Sua vida: ${vida} | Energia: ${Energia}`);
+        
+        await delay(500);
+        
+        // Esperar pela escolha do usuário
+        const ataque = await escolherAtaque(["basico", "rapido"]);
+        
+        if (ataque === "basico") {
+            const dano = osso_equipado ? 2 : 1;
+            esqueleto_vida -= dano;
+            escrever(`Você atacou com básico: ${dano} de dano!`);
+        } else if (ataque === "rapido") {
+            const custo = 5; // Fiel ao Python: custo fixo em 5
+            if (Energia < custo) {
+                escrever("Energia insuficiente!", "enemy");
+                continue;
+            }
+            Energia -= custo;
+            const dano = osso_equipado ? 4 : 3;
+            esqueleto_vida -= dano;
+            escrever(`Você atacou com rápido: ${dano} de dano! (custo: ${custo} energia)`);
+        }
+        
+        // Dano do esqueleto (aleatório entre 1 e 2)
+        const danoEsqueleto = Math.floor(Math.random() * 2) + 1;
+        vida -= danoEsqueleto;
+        escrever(`Esqueleto te causou ${danoEsqueleto} de dano!`, "enemy");
+        
+        // Regeneração de energia (fiel ao Python)
+        Energia = Math.min(Energia + Math.floor(0.1 * energia_max), energia_max);
+        
+        atualizarStats();
+        await delay(1000);
+    }
+    
+    if (vida <= 0) {
+        escrever("\nVocê morreu 💀", "death");
+        vida = 10;
+        Energia = energia_max;
+        atualizarStats();
+        
+        await delay(1500);
+        limparBotoes();
+        criarBotao("CONTINUAR", inicio);
+        return;
+    }
+    
+    escrever("\nVocê derrotou o esqueleto! 🏆", "victory");
+    
+    await delay(1000);
+    escrever("\nO esqueleto dropou um osso, quer equipar?", "item");
+    
+    limparBotoes();
+    criarBotao("SIM", () => {
+        osso_equipado = true;
+        atualizarStats();
+        escrever("🦴 Osso equipado!", "item");
+        
+        // MENSAGEM DE BÔNUS ADICIONADA AQUI
+        escrever("\n✨ BÔNUS DO OSSO ATIVADO!", "bonus");
+        escrever("Ataque básico: +1 de dano (agora causa 2 de dano)", "bonus");
+        escrever("Ataque rápido: +1 de dano (agora causa 4 de dano)", "bonus");
+        
+        minerioRaro();
+    });
+    criarBotao("NÃO", minerioRaro);
+}
+
+async function minerioRaro() {
+    await delay(1000);
+    escrever("\nVocê encontra um minério raro brilhante!", "item");
+    
+    await delay(1000);
+    escrever("\nDeseja coletar o minério?");
+    
+    limparBotoes();
+    criarBotao("SIM", coletarMinerio);
+    criarBotao("NÃO", () => {
+        escrever("\nO velho te matou 💀", "death");
+        limparBotoes();
+        criarBotao("RECOMEÇAR", resetarJogo);
+    });
+}
+
+async function coletarMinerio() {
+    escrever("\nVocê coletou o minério raro! 🪨", "item");
+    
+    // TEXTO ATUALIZADO AQUI
+    escrever("Você volta para a cabana e dá o minério para o velho e continua a explorar");
+    escrever("até que você chega nas ruínas e encontra um portal ✨", "item");
+    
+    await delay(1500);
+    escrever("\nEntrar no portal?");
+    
+    limparBotoes();
+    criarBotao("SIM", portal);
+    criarBotao("NÃO", () => {
+        escrever("\nVocê desiste da aventura...");
+        limparBotoes();
+        criarBotao("RECOMEÇAR", resetarJogo);
+    });
+}
+
+async function portal() {
+    vida = 10;
+    energia_max = 15;
+    Energia = 15;
+    
+    atualizarStats();
+    
+    escrever("\n✨ Você entra no portal!", "item");
+    
+    await delay(1000);
+    
+    // TEXTO ADICIONADO AQUI - DESCRIÇÃO DO MUNDO
+    escrever("\nVocê chega num mundo em caos com as plantas mortas e pedras gigantes");
+    escrever("com rachaduras e decide explorar.", "enemy");
+    escrever("\nApós algum tempo explorando, você acha um dojo e uma torre.", "item");
+    
+    await delay(1500);
+    escrever("\nQuer ir à torre (mago) ou dojo (espadachim)?");
+    
+    limparBotoes();
+    criarBotao("TORRE (MAGO)", () => escolherClasse("mago"));
+    criarBotao("DOJO (ESPADACHIM)", () => escolherClasse("espadachim"));
+}
+
+async function escolherClasse(classe) {
+    treinamento = classe;
+    
+    if (classe === "mago") {
+        escrever(`\nVocê escolheu ${classe}!`, "item");
+        escrever("\nQuer aprender magia?");
+        
+        await delay(1000);
+        escrever("\nA magia foi aprendida!", "item");
+    } else {
+        escrever(`\nVocê escolheu ${classe}!`, "item");
+    }
+    
+    await delay(1000);
+    bossFinal();
+}
+
+async function bossFinal() {
+    escrever("\n💥 UM GOLEM DE PEDRA SURGE! ⚔️", "enemy");
+    
+    let golem_vida = 30;
+    const boss_espada_dano = 5;
+    const boss_magia_dano = 3;
+    
+    while (golem_vida > 0 && vida > 0) {
+        escrever(`\nGolem: ${golem_vida} | Vida: ${vida} | Energia: ${Energia}`);
+        
+        await delay(500);
+        
+        // Escolher ataque
+        const ataques = ["basico", "rapido"];
+        if (treinamento === "mago") {
+            ataques.push("invocar esqueleto");
+        } else {
+            ataques.push("pulo cortante");
+        }
+        
+        const ataque = await escolherAtaque(ataques);
+        
+        let dano = 0;
+        
+        if (ataque === "basico") {
+            dano = 2;
+            escrever("Ataque básico!");
+        } else if (ataque === "rapido") {
+            if (Energia >= 3) {
+                dano = 4;
+                Energia -= 3;
+                escrever("Ataque rápido! (-3 energia)");
+            } else {
+                escrever("Ataque inválido ou energia insuficiente!", "enemy");
+                continue;
+            }
+        } else if (ataque === "invocar esqueleto" || ataque === "pulo cortante") {
+            if (Energia >= 8) {
+                dano = 15;
+                Energia -= 8;
+                escrever(`${ataque === "invocar esqueleto" ? "Invocar Esqueleto" : "Pulo Cortante"}! (-8 energia)`);
+            } else {
+                escrever("Ataque inválido ou energia insuficiente!", "enemy");
+                continue;
+            }
+        }
+        
+        golem_vida -= dano;
+        escrever(`Você causou ${dano} de dano!`);
+        
+        // Ataque do golem (aleatório entre espada ou magia)
+        if (Math.random() < 0.5) {
+            vida -= boss_espada_dano;
+            escrever(`Golem te atacou com espada: ${boss_espada_dano} de dano!`, "enemy");
+        } else {
+            vida -= boss_magia_dano;
+            escrever(`Golem te atacou com magia: ${boss_magia_dano} de dano!`, "enemy");
+        }
+        
+        // Regeneração de energia (fiel ao Python)
+        Energia = Math.min(Energia + Math.floor(0.1 * energia_max), energia_max);
+        
+        atualizarStats();
+        await delay(1000);
+    }
+    
+    if (vida <= 0) {
+        escrever("\n💀 Você foi derrotado pelo Golem", "death");
+        limparBotoes();
+        criarBotao("RECOMEÇAR", resetarJogo);
+    } else {
+        escrever("\n🎉 Parabéns! Você derrotou o Golem e se tornou o Deus Supremo! 🏆", "victory");
+        limparBotoes();
+        criarBotao("JOGAR NOVAMENTE", resetarJogo);
+    }
+}
+
+// Função auxiliar para escolher ataque (simula input do Python)
+function escolherAtaque(opcoes) {
+    return new Promise((resolve) => {
+        limparBotoes();
+        
+        opcoes.forEach(opcao => {
+            criarBotao(opcao.toUpperCase(), () => resolve(opcao));
+        });
+    });
+}
+
+// Iniciar o jogo
+window.onload = inicio;
+</script>
+</body>
+</html>
